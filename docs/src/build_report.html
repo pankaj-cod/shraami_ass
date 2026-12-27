@@ -168,6 +168,20 @@ svg{width:100%;display:block;margin:2mm 0 3mm}svg text{font:11.5px -apple-system
 <p><code>python -m scripts.langsmith_traces</code> records both required traces. The successful one is customer 9, a Hindi call with an FAQ answer. The failed one uses a model name that does not exist, with the fallback switched off. Normally the system hides that failure from the customer, so it has to be switched off for the trace to show red. Phone numbers are never in the graph state, so they cannot reach LangSmith.</p>
 <p>The integration design is a separate one-page document, <code>docs/integration_design.pdf</code>.</p>
 
+<h2>Step 13. Recording the two traces</h2>
+<p>Both traces are recorded and public: <a href="https://aws.smith.langchain.com/public/a50473d5-f644-4480-a1b4-f7b024a59fb4/r/01a2b5f9-64e5-71ef-9fef-e8e492802236?start_time=2026-12-27T05%3A29%3A10.117383Z">successful run</a> (customer 9) and <a href="https://aws.smith.langchain.com/public/128fd74f-2d0e-4222-ba72-23808693c4ac/r/01a2b5fc-7e4f-72f6-a76a-aa36b27465a5?start_time=2026-12-27T05%3A32%3A33.237049Z">failed run</a> (customer 1). It took three attempts:</p>
+<table><thead><tr><th>Problem</th><th>How the cause was found</th><th>Fix</th></tr></thead>
+<tr><td>Every upload was refused with <code>403 Forbidden</code></td><td>A made-up key got the same 403, so the error meant "key not known here". The real key was then tried on four LangSmith regions, and only the AWS one accepted it</td><td>Set <code>LANGSMITH_ENDPOINT=https://aws.api.smith.langchain.com</code> in <code>.env</code></td></tr>
+<tr><td>PostgreSQL refused connections in the middle of a call</td><td>Docker's log showed both containers being told to stop at the same moment. It was not a crash. What sent the signal is not known</td><td>Started the databases and ran it again</td></tr></table>
+<p>The links were opened in a browser that was not signed in, because a link copied from the address bar works only for its owner.</p>
+
+<h2>Step 14. One command to run everything</h2>
+<p><code>make</code> installs the packages, starts the databases, checks the models, runs the tests, makes all 10 calls and prints the database queries. <code>make help</code> lists the single steps.</p>
+<ul><li><b>Why a Makefile:</b> it is already on most developer machines, and it records the right order of the steps.</li>
+<li><b>Checks come first.</b> If Docker or Ollama is not running, it stops with a plain message instead of a long Python error.</li>
+<li><b><code>.env</code> is created only if it is missing</b>, so a saved key is never overwritten.</li></ul>
+<p><b>Check:</b> a full run finished without errors. 57 tests passed and the schedule was identical to the saved results. It took 16.5 minutes on a laptop with 8 GB of memory, nearly all of it waiting for <code>llama3</code>.</p>
+
 <h2>Limits</h2>
 <ul><li>The conversation is text. <code>--voice</code> reads the agent's lines aloud on a Mac, but there is no speech input. Only <code>channels.py</code> has to be replaced for real calls.</li>
 <li>Any technician can repair any appliance. Real scheduling would add skills and travel time.</li>
