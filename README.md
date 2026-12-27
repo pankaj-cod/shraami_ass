@@ -48,6 +48,14 @@ On a machine with 8 GB of memory, set Docker Desktop's memory limit to 2 GB (Set
 
 ## Run
 
+With Docker and Ollama open, one command runs the whole project: setup, databases, tests, all 10 calls and the database queries.
+
+```bash
+make
+```
+
+`make help` lists the rest, such as `make call N=6` to play a customer and `make stop` to stop the databases. The same steps without `make`, with `.venv` active:
+
 | Command | What it does |
 |---|---|
 | `python -m voice_agent day` | Resets the mock data, calls all 10 customers, builds the schedule |
