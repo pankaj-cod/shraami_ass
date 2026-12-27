@@ -1,0 +1,104 @@
+[
+  {
+    "agent": "decision_agent",
+    "visit_id": 6,
+    "customer": "Farhan",
+    "action": "on_hold",
+    "reason": "Slot kept but not dispatched: Customer reported danger: \"There is a burning smell coming from the washing machine\"",
+    "sent_to_human": true,
+    "priority": 1,
+    "handoffs": [
+      {
+        "code": "urgent_safety",
+        "reason": "Customer reported danger: \"There is a burning smell coming from the washing machine\"",
+        "priority": 1,
+        "blocks_visit": true
+      }
+    ]
+  },
+  {
+    "agent": "decision_agent",
+    "visit_id": 2,
+    "customer": "Bharat",
+    "action": "on_hold",
+    "reason": "Slot kept but not dispatched: No answer after 2 calls",
+    "sent_to_human": true,
+    "priority": 2,
+    "handoffs": [
+      {
+        "code": "no_answer",
+        "reason": "No answer after 2 calls",
+        "priority": 2,
+        "blocks_visit": true
+      }
+    ]
+  },
+  {
+    "agent": "decision_agent",
+    "visit_id": 3,
+    "customer": "Charu",
+    "action": "needs_new_date",
+    "reason": "Customer is away tomorrow, so 9 to 11 am is free for the waiting list",
+    "sent_to_human": true,
+    "priority": 2,
+    "handoffs": [
+      {
+        "code": "needs_new_date",
+        "reason": "Not available tomorrow: \"No, I am away all day tomorrow\"",
+        "priority": 2,
+        "blocks_visit": false
+      }
+    ]
+  },
+  {
+    "agent": "decision_agent",
+    "visit_id": 4,
+    "customer": "Dev",
+    "action": "on_hold",
+    "reason": "Slot kept but not dispatched: Could not get a clear slot: last reply was \"Not sure, whenever is okay\"",
+    "sent_to_human": true,
+    "priority": 2,
+    "handoffs": [
+      {
+        "code": "unclear_slot",
+        "reason": "Could not get a clear slot: last reply was \"Not sure, whenever is okay\"",
+        "priority": 2,
+        "blocks_visit": true
+      }
+    ]
+  },
+  {
+    "agent": "decision_agent",
+    "visit_id": 8,
+    "customer": "Harish",
+    "action": "on_hold",
+    "reason": "Slot kept but not dispatched: Customer opted out of calls; settle the visit without phoning",
+    "sent_to_human": true,
+    "priority": 2,
+    "handoffs": [
+      {
+        "code": "do_not_call",
+        "reason": "Customer opted out of calls; settle the visit without phoning",
+        "priority": 2,
+        "blocks_visit": true
+      }
+    ]
+  },
+  {
+    "agent": "decision_agent",
+    "visit_id": 7,
+    "customer": "Gita",
+    "action": "confirmed",
+    "reason": "Customer confirmed the original time",
+    "sent_to_human": true,
+    "priority": 3,
+    "handoffs": [
+      {
+        "code": "unknown_question",
+        "reason": "Not in the FAQ: \"How much will the repair cost?\"",
+        "priority": 3,
+        "blocks_visit": false
+      }
+    ]
+  }
+]

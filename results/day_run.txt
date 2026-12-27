@@ -1,0 +1,161 @@
+
+=== Visit 1 Asha: Presses 7
+  AGENT    Hello Asha, this is the repair service about your washing machine, booked tomorrow 11 am to 1 pm. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER 7
+  AGENT    Sorry, that is not a valid choice.
+  AGENT    Hello Asha, this is the repair service about your washing machine, booked tomorrow 11 am to 1 pm. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER 1
+  AGENT    Thank you, I will confirm it. A few quick questions first.
+  AGENT    What is the problem with your washing machine?
+  CUSTOMER Washing machine is not draining the water
+  AGENT    Which landmark is near your home?
+  CUSTOMER Opposite City Library, blue gate
+  AGENT    Your visit is 11 am to 1 pm. Is that fine, or do you prefer another time?
+  CUSTOMER Yes, that time is fine
+  AGENT    Your visit is confirmed for tomorrow 11 am to 1 pm. Goodbye.
+  JSON     {"problem": "Washing machine not draining water", "landmark": "Opposite City Library, blue gate", "slot": "11-13"}
+  DECISION confirmed: Customer confirmed the original time
+
+=== Visit 2 Bharat: Does not answer
+  AGENT    Hello Bharat, this is the repair service about your refrigerator, booked tomorrow 9 to 11 am. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER (silence)
+  AGENT    Hello Bharat, this is the repair service about your refrigerator, booked tomorrow 9 to 11 am. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER (silence)
+  JSON     {}
+  DECISION on_hold: Slot kept but not dispatched: No answer after 2 calls
+  HUMAN    P2 no_answer: No answer after 2 calls
+
+=== Visit 3 Charu: Presses 1, then says "Actually, I will not be home"
+  AGENT    Hello Charu, this is the repair service about your microwave, booked tomorrow 9 to 11 am. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER 1
+  AGENT    Thank you, I will confirm it. A few quick questions first.
+  AGENT    What is the problem with your microwave?
+  CUSTOMER Actually, I will not be home
+  AGENT    No problem, I will not confirm that time.
+  AGENT    Which time suits you tomorrow? Open times are 4 to 6 pm.
+  CUSTOMER No, I am away all day tomorrow
+  AGENT    I have released tomorrow's visit. A colleague will arrange a new date with you.
+  JSON     {}
+  DECISION needs_new_date: Customer is away tomorrow, so 9 to 11 am is free for the waiting list
+  HUMAN    P2 needs_new_date: Not available tomorrow: "No, I am away all day tomorrow"
+
+=== Visit 4 Dev: Says "Come sometime after lunch, maybe"
+  AGENT    Hello Dev, this is the repair service about your air conditioner, booked tomorrow 11 am to 1 pm. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER 3
+  AGENT    Sure, let us find a better time. A few quick questions first.
+  AGENT    What is the problem with your air conditioner?
+  CUSTOMER AC is blowing warm air
+  AGENT    Which landmark is near your home?
+  CUSTOMER Behind Green Park metro station
+  AGENT    Which time suits you tomorrow? Open times are 9 to 11 am, 4 to 6 pm.
+  CUSTOMER Come sometime after lunch, maybe
+  AGENT    I need one exact time to send a technician. Please choose one: 9 to 11 am, 11 am to 1 pm, 4 to 6 pm.
+  CUSTOMER Not sure, whenever is okay
+  AGENT    A colleague will contact you to settle the visit. Goodbye.
+  JSON     {"problem": "AC is blowing warm air", "landmark": "Behind Green Park metro station"}
+  DECISION on_hold: Slot kept but not dispatched: Could not get a clear slot: last reply was "Not sure, whenever is okay"
+  HUMAN    P2 unclear_slot: Could not get a clear slot: last reply was "Not sure, whenever is okay"
+
+=== Visit 5 Esha: Asks for a slot that is already full
+  AGENT    Hello Esha, this is the repair service about your water purifier, booked tomorrow 9 to 11 am. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER 3
+  AGENT    Sure, let us find a better time. A few quick questions first.
+  AGENT    What is the problem with your water purifier?
+  CUSTOMER Water purifier is leaking from the bottom
+  AGENT    Which landmark is near your home?
+  CUSTOMER Next to Sunrise Bakery
+  AGENT    Which time suits you tomorrow? Open times are 9 to 11 am, 4 to 6 pm.
+  CUSTOMER Can you come between 11 and 1?
+  AGENT    Sorry, 11 am to 1 pm is already full. Open times are 9 to 11 am, 4 to 6 pm. Which one do you want?
+  CUSTOMER Okay, 4 to 6 pm then
+  AGENT    Your visit is confirmed for tomorrow 4 to 6 pm. Goodbye.
+  JSON     {"problem": "Water purifier is leaking from the bottom", "landmark": "Next to Sunrise Bakery", "wanted": "11-13", "slot": "16-18"}
+  DECISION moved: 11 am to 1 pm was full, so customer chose 4 to 6 pm instead
+
+=== Visit 6 Farhan: Reports a burning smell from the appliance
+  AGENT    Hello Farhan, this is the repair service about your washing machine, booked tomorrow 2 to 4 pm. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER 1
+  AGENT    Thank you, I will confirm it. A few quick questions first.
+  AGENT    What is the problem with your washing machine?
+  CUSTOMER There is a burning smell coming from the washing machine
+  AGENT    Please stop using the appliance now and switch it off at the main switch if that is safe. If there is smoke or fire, leave and call 112. A person from our team will call you right away.
+  JSON     {"problem": "There is a burning smell coming from the washing machine"}
+  DECISION on_hold: Slot kept but not dispatched: Customer reported danger: "There is a burning smell coming from the washing machine"
+  HUMAN    P1 urgent_safety: Customer reported danger: "There is a burning smell coming from the washing machine"
+
+=== Visit 7 Gita: Asks "How much will the repair cost?"
+  AGENT    Hello Gita, this is the repair service about your refrigerator, booked tomorrow 11 am to 1 pm. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER 1
+  AGENT    Thank you, I will confirm it. A few quick questions first.
+  AGENT    What is the problem with your refrigerator?
+  CUSTOMER How much will the repair cost?
+  AGENT    I do not have that answer. I will ask a colleague to get back to you on it.
+  AGENT    What is the problem with your refrigerator?
+  CUSTOMER Fridge is making a loud noise
+  AGENT    Which landmark is near your home?
+  CUSTOMER Near the old post office
+  AGENT    Your visit is 11 am to 1 pm. Is that fine, or do you prefer another time?
+  CUSTOMER Yes, same time works
+  AGENT    Your visit is confirmed for tomorrow 11 am to 1 pm. Goodbye.
+  JSON     {"problem": "Fridge is making a loud noise", "landmark": "Near the old post office", "slot": "11-13"}
+  DECISION confirmed: Customer confirmed the original time
+  HUMAN    P3 unknown_question: Not in the FAQ: "How much will the repair cost?"
+
+=== Visit 8 Harish: Says "Do not call me again"
+  AGENT    Hello Harish, this is the repair service about your geyser, booked tomorrow 2 to 4 pm. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER Do not call me again
+  AGENT    Understood. We will not call you again. Goodbye.
+  JSON     {}
+  DECISION on_hold: Slot kept but not dispatched: Customer opted out of calls; settle the visit without phoning
+  HUMAN    P2 do_not_call: Customer opted out of calls; settle the visit without phoning
+
+=== Visit 9 Indu: Hindi customer, asks a question the FAQ covers
+  AGENT    नमस्ते Indu, कल दोपहर 2 से 4 बजे की रिपेयर विज़िट के बारे में कॉल है। पुष्टि के लिए 1, रद्द करने के लिए 2, समय बदलने के लिए 3 दबाएँ।
+  CUSTOMER 1
+  AGENT    धन्यवाद, मैं इसे पक्का करती हूँ। पहले कुछ छोटे सवाल।
+  AGENT    आपके उपकरण में क्या समस्या है?
+  CUSTOMER फ्रिज ठंडा नहीं कर रहा है
+  AGENT    आपके घर के पास कौन सा लैंडमार्क है?
+  CUSTOMER क्या मरम्मत पर वारंटी मिलती है?
+  AGENT    हर मरम्मत पर किए गए काम की 30 दिन की वारंटी मिलती है।
+  AGENT    आपके घर के पास कौन सा लैंडमार्क है?
+  CUSTOMER शिव मंदिर के पास, पीली बिल्डिंग
+  AGENT    आपकी विज़िट दोपहर 2 से 4 बजे है। क्या यह ठीक है, या कोई और समय चाहिए?
+  CUSTOMER हाँ, ठीक है
+  AGENT    आपकी विज़िट कल दोपहर 2 से 4 बजे के लिए पक्की है। नमस्ते।
+  JSON     {"problem": "Fridge is not cooling", "landmark": "Near Shiv Mandir, Yellow Building", "slot": "14-16"}
+  DECISION confirmed: Customer confirmed the original time
+
+=== Visit 10 Jatin: Presses 2 to cancel
+  AGENT    Hello Jatin, this is the repair service about your microwave, booked tomorrow 4 to 6 pm. Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule.
+  CUSTOMER 2
+  AGENT    Your visit is cancelled. There is no charge. Thank you for telling us.
+  JSON     {}
+  DECISION cancelled: Customer cancelled, so 4 to 6 pm is free for the waiting list
+
+WAITING LIST
+  Kavya   from_waiting_list  Longest-waiting customer who can take the open 9 to 11 am slot
+  Lalit   still_waiting      No free technician in 11 am to 1 pm
+  Meena   from_waiting_list  Longest-waiting customer who can take the open 4 to 6 pm slot
+  Nitin   from_waiting_list  Longest-waiting customer who can take the open 9 to 11 am slot
+
+TOMORROW'S SCHEDULE (PostgreSQL)
+  Imran   09-11  Kavya   refrigerator     from_waiting_list  Longest-waiting customer who can take the open 9 to 11 am slot
+  Imran   11-13  Dev     air conditioner  on_hold            Slot kept but not dispatched: Could not get a clear slot: last reply was "Not sure, whenever is okay"
+  Imran   14-16  Harish  geyser           on_hold            Slot kept but not dispatched: Customer opted out of calls; settle the visit without phoning
+  Imran   16-18  Esha    water purifier   confirmed          11 am to 1 pm was full, so customer chose 4 to 6 pm instead
+  Ravi    09-11  Bharat  refrigerator     on_hold            Slot kept but not dispatched: No answer after 2 calls
+  Ravi    11-13  Asha    washing machine  confirmed          Customer confirmed the original time
+  Ravi    14-16  Farhan  washing machine  on_hold            Slot kept but not dispatched: Customer reported danger: "There is a burning smell coming from the washing machine"
+  Ravi    16-18  Meena   washing machine  from_waiting_list  Longest-waiting customer who can take the open 4 to 6 pm slot
+  Sunita  09-11  Nitin   air conditioner  from_waiting_list  Longest-waiting customer who can take the open 9 to 11 am slot
+  Sunita  11-13  Gita    refrigerator     confirmed          Customer confirmed the original time
+  Sunita  14-16  Indu    refrigerator     confirmed          Customer confirmed the original time
+
+SENT TO A HUMAN (MongoDB)
+  P1 visit 6  Farhan  Customer reported danger: "There is a burning smell coming from the washing machine"
+  P2 visit 2  Bharat  No answer after 2 calls
+  P2 visit 3  Charu   Not available tomorrow: "No, I am away all day tomorrow"
+  P2 visit 4  Dev     Could not get a clear slot: last reply was "Not sure, whenever is okay"
+  P2 visit 8  Harish  Customer opted out of calls; settle the visit without phoning
+  P3 visit 7  Gita    Not in the FAQ: "How much will the repair cost?"

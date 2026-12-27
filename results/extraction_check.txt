@@ -1,0 +1,8 @@
+ok  [llm] गीज़र पानी गरम नहीं कर रहा  ->  appliance_problem='Water heater is not heating water'
+ok  [llm] Machine se bahut awaaz aa rahi hai  ->  appliance_problem='Machine is making a lot of noise'
+ok  [llm] The freezer has too much ice  ->  appliance_problem='Freezer has too much ice'
+ok  [llm] रेलवे स्टेशन के पीछे  ->  landmark='Behind Railway Station'
+ok  [llm] Government school ke paas  ->  landmark='Near Government School'
+ok  [llm] How long will it take?  ->  question='How long will it take?'
+ok  [llm] hmm I don't know  ->  appliance_problem=None
+7/7 correct

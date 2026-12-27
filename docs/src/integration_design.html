@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Integration design</title>
+<style>
+@page{size:A4;margin:9mm 11mm}
+*{box-sizing:border-box}body{font:8.2pt/1.3 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#1d2733;margin:0}
+h1{font-size:16pt;margin:0 0 1mm}p{margin:0 0 2mm}h2{font-size:9.6pt;margin:2.2mm 0 .6mm;color:#0b5394}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:.5pt solid #ccd5de;padding:.75mm 1.3mm;text-align:left;vertical-align:top}
+th{background:#eef3f8;font-weight:600}code{font:7.8pt Menlo,monospace}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 6mm}
+svg{width:92%;display:block;margin:0 auto}svg text{font:11px -apple-system,Arial,sans-serif;fill:#1d2733}svg .t{font-weight:600;font-size:12.5px}svg .s{font-size:10.5px;fill:#465667}
+</style></head><body>
+<h1>Plugging the voice agent into an existing booking platform</h1>
+<p>The booking platform stays the owner of bookings. The agent keeps its own copy of tomorrow's visits, makes the calls, and sends back results. Neither system reads the other's database.</p>
+<svg viewBox="0 0 760 262" role="img" aria-label="Integration diagram">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#465667"/></marker></defs>
+<g fill="#fff" stroke="#7f93a8"><rect x="4" y="66" width="140" height="84" rx="6"/><rect x="286" y="8" width="190" height="60" rx="6"/><rect x="286" y="100" width="190" height="62" rx="6" fill="#e6f0fa" stroke="#0b5394"/><rect x="616" y="100" width="140" height="62" rx="6"/><rect x="616" y="8" width="140" height="60" rx="6"/><rect x="186" y="204" width="170" height="50" rx="6"/><rect x="406" y="204" width="170" height="50" rx="6"/></g>
+<g text-anchor="middle">
+<text class="t" x="74" y="98">Booking platform</text><text class="s" x="74" y="115">owns customers</text><text class="s" x="74" y="129">and bookings</text>
+<text class="t" x="381" y="33">API and webhook receiver</text><text class="s" x="381" y="50">checks signature, removes repeats</text>
+<text class="t" x="381" y="126">Agent workers (LangGraph)</text><text class="s" x="381" y="143">calling, detail, FAQ, decision</text>
+<text class="t" x="686" y="126">Twilio / Exotel</text><text class="s" x="686" y="143">calls, keys, speech</text>
+<text class="t" x="686" y="33">Staff desk</text><text class="s" x="686" y="50">handoff queue</text>
+<text class="t" x="271" y="226">PostgreSQL</text><text class="s" x="271" y="242">visits, schedule, outbox</text>
+<text class="t" x="491" y="226">MongoDB</text><text class="s" x="491" y="242">transcripts, decisions</text></g>
+<g fill="none" stroke="#465667" stroke-width="1.3" marker-end="url(#a)">
+<path d="M110 66V38H284"/><path d="M286 131H146"/><path d="M381 68V98"/><path d="M476 122H614"/><path d="M616 142H478"/><path d="M476 104L614 56"/><path d="M340 162L290 202"/><path d="M425 162L475 202"/></g>
+<g class="s"><text class="s" x="118" y="30">1  booking.created / changed</text><text class="s" x="152" y="122">4  visit results</text><text class="s" x="388" y="87">2  job queue</text><text class="s" x="502" y="116">3  start call</text><text class="s" x="494" y="157">key or speech</text><text class="s" x="500" y="66">5  human cases</text></g>
+</svg>
+<div class="two"><div>
+<h2>APIs</h2><table>
+<tr><th>Call</th><th>Purpose</th></tr>
+<tr><td><code>GET /visits?date=</code><br>platform</td><td>Nightly full load, repairs any missed webhook</td></tr>
+<tr><td><code>PATCH /visits/{id}</code><br>platform</td><td>Send status, slot, technician, reason. Carries <code>Idempotency-Key</code> and the booking version</td></tr>
+<tr><td><code>GET /schedule?date=</code><br>agent</td><td>Platform or technician app reads the final schedule</td></tr>
+<tr><td><code>POST /handoffs/{id}/resolve</code><br>agent</td><td>Staff member closes a case with a decision</td></tr></table>
+</div><div>
+<h2>Webhooks</h2><table>
+<tr><th>Event</th><th>Effect</th></tr>
+<tr><td><code>booking.created</code>, <code>.changed</code>, <code>.cancelled</code><br>platform to agent</td><td>Update the local visit. A cancelled booking is never called</td></tr>
+<tr><td><code>call.input</code>, <code>call.status</code><br>telephony to agent</td><td>Key press, speech text, no answer, hang-up</td></tr>
+<tr><td><code>visit.confirmed</code>, <code>.moved</code>, <code>.released</code>, <code>.needs_human</code><br>agent to platform</td><td>Same facts as PATCH, for systems that prefer events</td></tr></table>
+</div></div>
+<h2>Database tables</h2><table>
+<tr><th style="width:23%">Store</th><th>Contents</th></tr>
+<tr><td>PostgreSQL, built</td><td><code>customers</code>, <code>visits</code>, <code>technicians</code>, <code>slots</code>, <code>waiting_list</code>, <code>call_responses</code>, <code>schedule</code> with <code>UNIQUE(date, slot, technician)</code></td></tr>
+<tr><td>PostgreSQL, to add</td><td><code>visits.external_id</code> and <code>version</code> (link to the platform), <code>webhook_events</code> (event id, unique), <code>outbox</code> (updates waiting to be sent)</td></tr>
+<tr><td>MongoDB, built</td><td><code>calls</code> (transcript and extracted JSON), <code>decision_logs</code> (action, reason, sent to human)</td></tr></table>
+<h2>Failure handling</h2><table>
+<tr><th style="width:31%">What goes wrong</th><th>What happens</th></tr>
+<tr><td>Same webhook arrives twice</td><td>The event id is unique in <code>webhook_events</code>, so the second copy is acknowledged and ignored</td></tr>
+<tr><td>Webhook is lost</td><td>The nightly <code>GET /visits</code> load finds the difference</td></tr>
+<tr><td>Platform is down when we send a result</td><td>The result is written to <code>outbox</code> in the same transaction as the schedule, then retried after 1, 5 and 30 minutes, then shown to staff</td></tr>
+<tr><td>Booking changed on the platform during our call</td><td>The version no longer matches, the platform answers 409, and the case goes to a human</td></tr>
+<tr><td>Two calls want the last slot</td><td>The UNIQUE constraint accepts one. The other customer keeps the original slot and a human follows up</td></tr>
+<tr><td>Call drops or worker crashes</td><td>Every key press is already saved. The visit is put on hold for a human and the other calls continue</td></tr>
+<tr><td>Language model or FAQ is down</td><td>Key presses, safety, opt-out and time rules still work. The customer's own words are stored, questions go to a human</td></tr>
+<tr><td>MongoDB is down</td><td>PostgreSQL is written first, so the schedule stays right. Logs wait in the outbox</td></tr></table>
+<p style="margin-top:2.5mm"><b>Security.</b> Webhooks are signed (HMAC) with a 5 minute limit. Phone numbers stay in PostgreSQL and are never put in prompts or traces. The do-not-call flag is checked immediately before every dial and is sent back to the platform. <b>Built today:</b> agents, both databases, constraint, opt-out and crash isolation. <b>Design only:</b> APIs, webhooks, queue, outbox and telephony.</p>
+</body></html>

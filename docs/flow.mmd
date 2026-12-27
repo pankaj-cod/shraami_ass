@@ -1,0 +1,17 @@
+flowchart TD
+  S([10 visits for tomorrow]) --> C["<b>1 Calling agent</b><br/>menu: 1 confirm, 2 cancel, 3 reschedule"]
+  C -->|"no answer / wrong key<br/>tries left"| C
+  C -->|"1 or 3"| D["<b>2 Detail agent</b><br/>problem, landmark, time slot"]
+  D -->|"detail missing or unclear"| D
+  D -->|"customer asks something"| F["<b>FAQ agent (RAG)</b><br/>answer, or say 'I do not know'"]
+  F --> D
+  C -->|"2, opt-out, danger,<br/>tries used up"| X
+  D -->|"done, danger,<br/>changed mind"| X["<b>3 Decision agent</b><br/>confirm, move, release or hold"]
+  F -->|"nothing left to ask"| X
+  X -->|"any open issue"| H["<b>Human handoff</b><br/>queue with priority"]
+  X -->|"clear"| L["Save call"]
+  H --> N{More visits?}
+  L --> N
+  N -->|yes| C
+  N -->|no| W["<b>Fill freed slots</b><br/>from the waiting list"]
+  W --> E([Final schedule])

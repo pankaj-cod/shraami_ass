@@ -1,0 +1,149 @@
+{
+  "visit_id": 9,
+  "customer": "Indu",
+  "language": "hi",
+  "transcript": [
+    {
+      "who": "agent",
+      "text": "नमस्ते Indu, कल दोपहर 2 से 4 बजे की रिपेयर विज़िट के बारे में कॉल है। पुष्टि के लिए 1, रद्द करने के लिए 2, समय बदलने के लिए 3 दबाएँ।"
+    },
+    {
+      "who": "customer",
+      "text": "1"
+    },
+    {
+      "who": "agent",
+      "text": "धन्यवाद, मैं इसे पक्का करती हूँ। पहले कुछ छोटे सवाल।"
+    },
+    {
+      "who": "agent",
+      "text": "आपके उपकरण में क्या समस्या है?"
+    },
+    {
+      "who": "customer",
+      "text": "फ्रिज ठंडा नहीं कर रहा है"
+    },
+    {
+      "who": "agent",
+      "text": "आपके घर के पास कौन सा लैंडमार्क है?"
+    },
+    {
+      "who": "customer",
+      "text": "क्या मरम्मत पर वारंटी मिलती है?"
+    },
+    {
+      "who": "agent",
+      "text": "हर मरम्मत पर किए गए काम की 30 दिन की वारंटी मिलती है।"
+    },
+    {
+      "who": "agent",
+      "text": "आपके घर के पास कौन सा लैंडमार्क है?"
+    },
+    {
+      "who": "customer",
+      "text": "शिव मंदिर के पास, पीली बिल्डिंग"
+    },
+    {
+      "who": "agent",
+      "text": "आपकी विज़िट दोपहर 2 से 4 बजे है। क्या यह ठीक है, या कोई और समय चाहिए?"
+    },
+    {
+      "who": "customer",
+      "text": "हाँ, ठीक है"
+    },
+    {
+      "who": "agent",
+      "text": "आपकी विज़िट कल दोपहर 2 से 4 बजे के लिए पक्की है। नमस्ते।"
+    }
+  ],
+  "extracted": [
+    {
+      "asked": "problem",
+      "heard": "फ्रिज ठंडा नहीं कर रहा है",
+      "read_by": "llm",
+      "json": {
+        "language": "hi",
+        "intent": "give_details",
+        "appliance_problem": "Fridge is not cooling",
+        "landmark": null,
+        "preferred_slot": null,
+        "slot_certainty": "none",
+        "urgent": false,
+        "question": null
+      }
+    },
+    {
+      "asked": "landmark",
+      "heard": "क्या मरम्मत पर वारंटी मिलती है?",
+      "read_by": "llm",
+      "json": {
+        "language": "hi",
+        "intent": "question",
+        "appliance_problem": null,
+        "landmark": null,
+        "preferred_slot": null,
+        "slot_certainty": "none",
+        "urgent": false,
+        "question": "Is there a warranty after the repair?"
+      }
+    },
+    {
+      "asked": "faq",
+      "read_by": "rag",
+      "json": {
+        "question": "Is there a warranty after the repair?",
+        "retrieved": [
+          [
+            "warranty-on-repair",
+            0.788
+          ],
+          [
+            "payment-methods",
+            0.583
+          ],
+          [
+            "cancellation-charge",
+            0.551
+          ]
+        ],
+        "chosen": "warranty-on-repair",
+        "why": "The entry states that every repair carries a 30 day warranty on the work done."
+      }
+    },
+    {
+      "asked": "landmark",
+      "heard": "शिव मंदिर के पास, पीली बिल्डिंग",
+      "read_by": "llm",
+      "json": {
+        "language": "hi",
+        "intent": "give_details",
+        "appliance_problem": null,
+        "landmark": "Near Shiv Mandir, Yellow Building",
+        "preferred_slot": null,
+        "slot_certainty": "none",
+        "urgent": false,
+        "question": null
+      }
+    },
+    {
+      "asked": "slot",
+      "heard": "हाँ, ठीक है",
+      "read_by": "rules",
+      "json": {
+        "language": "hi",
+        "intent": "give_details",
+        "appliance_problem": null,
+        "landmark": null,
+        "preferred_slot": "14-16",
+        "slot_certainty": "exact",
+        "urgent": false,
+        "question": null
+      }
+    }
+  ],
+  "details": {
+    "problem": "Fridge is not cooling",
+    "landmark": "Near Shiv Mandir, Yellow Building",
+    "slot": "14-16"
+  }
+}

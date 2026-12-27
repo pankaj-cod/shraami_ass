@@ -1,0 +1,8 @@
+ok  How much will the repair cost?                   -> do not know, send to human   retrieved=[['price-inspection-visit', 0.693], ['warranty-on-repair', 0.684], ['price-ac-service', 0.619]]
+ok  What will it cost to fix my fridge compressor?   -> do not know, send to human   retrieved=[['price-ac-service', 0.619], ['price-inspection-visit', 0.614], ['price-water-purifier-filter', 0.611]]
+ok  Do you sell new washing machines?                -> do not know, send to human   retrieved=[['price-washing-machine-drain', 0.603], ['payment-methods', 0.518], ['price-ac-service', 0.498]]
+ok  Is there a warranty on the repair?               -> warranty-on-repair   retrieved=[['warranty-on-repair', 0.842], ['payment-methods', 0.573], ['someone-at-home', 0.562]]
+ok  How much is the inspection visit?                -> price-inspection-visit   retrieved=[['price-inspection-visit', 0.853], ['visit-duration', 0.672], ['price-ac-service', 0.599]]
+ok  Can I pay by UPI?                                -> payment-methods   retrieved=[['payment-methods', 0.743], ['cancellation-charge', 0.539], ['price-inspection-visit', 0.524]]
+ok  What does a purifier filter change cost?         -> price-water-purifier-filter   retrieved=[['price-water-purifier-filter', 0.843], ['price-ac-service', 0.637], ['price-washing-machine-drain', 0.599]]
+7/7 correct

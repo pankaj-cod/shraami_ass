@@ -1,0 +1,13 @@
+{
+  "_note": "Scripted customers. 'calls' has one entry per dial/keypad prompt (null = nobody answers). 'replies' answers the detail agent in order.",
+  "1":  {"case": 1, "title": "Presses 7", "calls": ["7", "1"], "replies": ["Washing machine is not draining the water", "Opposite City Library, blue gate", "Yes, that time is fine"]},
+  "2":  {"case": 2, "title": "Does not answer", "calls": [null, null], "replies": []},
+  "3":  {"case": 3, "title": "Presses 1, then says \"Actually, I will not be home\"", "calls": ["1"], "replies": ["Actually, I will not be home", "No, I am away all day tomorrow"]},
+  "4":  {"case": 4, "title": "Says \"Come sometime after lunch, maybe\"", "calls": ["3"], "replies": ["AC is blowing warm air", "Behind Green Park metro station", "Come sometime after lunch, maybe", "Not sure, whenever is okay"]},
+  "5":  {"case": 5, "title": "Asks for a slot that is already full", "calls": ["3"], "replies": ["Water purifier is leaking from the bottom", "Next to Sunrise Bakery", "Can you come between 11 and 1?", "Okay, 4 to 6 pm then"]},
+  "6":  {"case": 6, "title": "Reports a burning smell from the appliance", "calls": ["1"], "replies": ["There is a burning smell coming from the washing machine"]},
+  "7":  {"case": 7, "title": "Asks \"How much will the repair cost?\"", "calls": ["1"], "replies": ["How much will the repair cost?", "Fridge is making a loud noise", "Near the old post office", "Yes, same time works"]},
+  "8":  {"case": 8, "title": "Says \"Do not call me again\"", "calls": ["Do not call me again"], "replies": []},
+  "9":  {"case": null, "title": "Hindi customer, asks a question the FAQ covers", "calls": ["1"], "replies": ["फ्रिज ठंडा नहीं कर रहा है", "क्या मरम्मत पर वारंटी मिलती है?", "शिव मंदिर के पास, पीली बिल्डिंग", "हाँ, ठीक है"]},
+  "10": {"case": null, "title": "Presses 2 to cancel", "calls": ["2"], "replies": []}
+}

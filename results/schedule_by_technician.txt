@@ -1,0 +1,13 @@
+technician  slot   customer  appliance        status             reason
+----------  -----  --------  ---------------  -----------------  ------------------------------------------------------------------------------------------------------------------
+Imran       09-11  Kavya     refrigerator     from_waiting_list  Longest-waiting customer who can take the open 9 to 11 am slot
+Imran       11-13  Dev       air conditioner  on_hold            Slot kept but not dispatched: Could not get a clear slot: last reply was "Not sure, whenever is okay"
+Imran       14-16  Harish    geyser           on_hold            Slot kept but not dispatched: Customer opted out of calls; settle the visit without phoning
+Imran       16-18  Esha      water purifier   confirmed          11 am to 1 pm was full, so customer chose 4 to 6 pm instead
+Ravi        09-11  Bharat    refrigerator     on_hold            Slot kept but not dispatched: No answer after 2 calls
+Ravi        11-13  Asha      washing machine  confirmed          Customer confirmed the original time
+Ravi        14-16  Farhan    washing machine  on_hold            Slot kept but not dispatched: Customer reported danger: "There is a burning smell coming from the washing machine"
+Ravi        16-18  Meena     washing machine  from_waiting_list  Longest-waiting customer who can take the open 4 to 6 pm slot
+Sunita      09-11  Nitin     air conditioner  from_waiting_list  Longest-waiting customer who can take the open 9 to 11 am slot
+Sunita      11-13  Gita      refrigerator     confirmed          Customer confirmed the original time
+Sunita      14-16  Indu      refrigerator     confirmed          Customer confirmed the original time

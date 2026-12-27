@@ -1,0 +1,189 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Repair visit voice agent: build report</title>
+<style>
+@page{size:A4;margin:17mm 17mm 16mm;@bottom-right{content:counter(page);font:8pt Arial;color:#6b7b8c}}
+*{box-sizing:border-box}body{font:10pt/1.48 -apple-system,"Helvetica Neue",Arial,"Kohinoor Devanagari",sans-serif;color:#1d2733;margin:0}
+h1{font-size:23pt;line-height:1.15;margin:0 0 3mm}h2{font-size:15pt;color:#0b5394;margin:7mm 0 2mm;break-after:avoid}h3{font-size:10.5pt;margin:4mm 0 1mm;break-after:avoid}
+p{margin:0 0 2.4mm}ul,ol{margin:0 0 2.6mm;padding-left:5mm}li{margin-bottom:.9mm}
+table{width:100%;border-collapse:collapse;margin:1mm 0 3.5mm;font-size:9pt}td,th{border-bottom:.5pt solid #ccd5de;padding:1.4mm 1.8mm;text-align:left;vertical-align:top}th{background:#eef3f8}tr{break-inside:avoid}thead{display:table-header-group}
+code{font:8.4pt Menlo,monospace;background:#f1f4f7;padding:0 1mm;border-radius:1mm}
+pre{font:7.4pt/1.42 Menlo,"Kohinoor Devanagari",monospace;background:#f5f7f9;border:.5pt solid #dbe2e9;border-radius:1.5mm;padding:2.4mm;white-space:pre-wrap;overflow-wrap:anywhere;margin:1mm 0 3.5mm;break-inside:avoid}
+.lead{font-size:11pt;color:#3b4a5a}.new{break-before:page}.keep{break-inside:avoid}
+svg{width:100%;display:block;margin:2mm 0 3mm}svg text{font:11.5px -apple-system,Arial,sans-serif;fill:#1d2733}svg .t{font-weight:600;font-size:13px}svg .s{font-size:10.5px;fill:#465667}
+.sched table{font-size:8pt}.sched td,.sched th{padding:.8mm 1.4mm}.sched td:not(:last-child){white-space:nowrap}
+</style></head><body>
+<h1>Repair visit voice agent: how it was built, and why</h1>
+<p class="lead">AI/ML intern assignment. Each step below says what was built, why it was done that way, what was rejected, and how it was checked.</p>
+
+<h2>Summary</h2>
+<p>The system calls 10 customers about tomorrow's repair visits, collects the details in Hindi or English, builds a schedule for 3 technicians, fills freed slots from a waiting list and sends doubtful or urgent cases to a person. It is a text simulation on mock data, with a real language model, PostgreSQL and MongoDB.</p>
+<p><b>The one idea behind the design: the model reads, code decides.</b> A language model is good at understanding "शाम को 4 बजे के बाद आइए". It is not reliable enough to decide on its own that a visit is cancelled. So the model only turns speech into JSON, and plain code checks that JSON and makes every decision.</p>
+<table><thead><tr><th>Result of the final run</th><th>Value</th></tr></thead>
+<tr><td>Required test cases that behaved as designed</td><td>8 of 8</td></tr>
+<tr><td>Of the 10 booked visits</td><td>4 confirmed (1 of them moved), 4 on hold for a person, 2 slots released</td></tr>
+<tr><td>Waiting-list customers scheduled</td><td>3 of 4. The fourth wanted a slot that stayed full</td></tr>
+<tr><td>Automated tests passing</td><td>57, in about 4 seconds, without a model</td></tr>
+<tr><td>Real-model checks</td><td>7 of 7 replies extracted, 7 of 7 FAQ questions handled. These are small samples, not a benchmark</td></tr></table>
+
+<h2>Step 1. Understand the problem</h2>
+<p><b>What the business wants:</b> technicians should not reach locked or unready homes. That sets the cost of each mistake:</p>
+<table><thead><tr><th>Mistake</th><th>Cost</th><th>So the system</th></tr></thead>
+<tr><td>Sending a technician to an unconfirmed home</td><td>A wasted trip, the exact problem to solve</td><td>Never dispatches without a clear yes</td></tr>
+<tr><td>Cancelling a visit the customer wanted</td><td>A lost customer</td><td>Never cancels on a guess</td></tr>
+<tr><td>Missing a danger report</td><td>Someone may be hurt</td><td>Checks for danger first, on every reply</td></tr>
+<tr><td>Sending a clear case to a person</td><td>A few minutes of staff time</td><td>Accepts this one when in doubt</td></tr></table>
+<p>The last mistake is the cheapest, so <b>every doubtful case goes to a person</b>.</p>
+
+<h2>Step 2. Test the models before designing</h2>
+<p>There was no paid API key, so the choice was between models already installed in Ollama. Both were tried on four real sentences before any agent code was written.</p>
+<table><thead><tr><th>Reply</th><th>gemma3:1b</th><th>llama3 (8B)</th></tr></thead>
+<tr><td>फ्रिज ठंडा नहीं कर रहा है</td><td>Right problem, but invented an 11-13 slot</td><td>Right problem</td></tr>
+<tr><td>शिव मंदिर के पास, पीली बिल्डिंग</td><td>Intent "not home", problem "Temple location"</td><td>Right landmark, but invented an 11-13 slot</td></tr>
+<tr><td>shaam ko 4 baje ke baad aa jaiye</td><td>Invented an appliance fault and a landmark</td><td>Right slot, but intent "not home"</td></tr>
+<tr><td>Actually, I will not be home</td><td>Invented a 09-11 slot</td><td>Right</td></tr></table>
+<p><b>Decision:</b> use <code>llama3</code>, but never trust it alone. If its answer had been used directly, the third customer would have lost their visit after asking for 4 pm. This test is the reason <code>rules.py</code> exists.</p>
+
+<h2>Step 3. Design the flow</h2>
+<svg viewBox="0 0 740 372" role="img" aria-label="Flow diagram of the agent graph">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#465667"/></marker></defs>
+<g fill="#e6f0fa" stroke="#0b5394"><rect x="20" y="84" width="180" height="62" rx="7"/><rect x="290" y="84" width="180" height="62" rx="7"/><rect x="290" y="206" width="180" height="62" rx="7"/></g>
+<g fill="#fff" stroke="#7f93a8"><rect x="560" y="84" width="164" height="62" rx="7"/><rect x="560" y="180" width="164" height="48" rx="7"/><rect x="560" y="246" width="164" height="44" rx="7"/><rect x="290" y="314" width="180" height="50" rx="7"/><rect x="20" y="8" width="180" height="34" rx="17"/><rect x="20" y="322" width="180" height="34" rx="17"/></g>
+<g text-anchor="middle"><text x="110" y="30">10 visits for tomorrow</text>
+<text class="t" x="110" y="110">1  Calling agent</text><text class="s" x="110" y="128">1 confirm, 2 cancel, 3 reschedule</text>
+<text class="t" x="380" y="110">2  Detail agent</text><text class="s" x="380" y="128">problem, landmark, time slot</text>
+<text class="t" x="642" y="110">FAQ agent (RAG)</text><text class="s" x="642" y="128">answers or says it does not know</text>
+<text class="t" x="380" y="232">3  Decision agent</text><text class="s" x="380" y="250">confirm, move, release or hold</text>
+<text class="t" x="642" y="201">Human handoff</text><text class="s" x="642" y="217">queue with priority 1 to 3</text>
+<text class="t" x="642" y="273">Save call</text>
+<text class="t" x="380" y="336">Fill freed slots</text><text class="s" x="380" y="352">from the waiting list</text>
+<text x="110" y="343">Final schedule</text></g>
+<g fill="none" stroke="#465667" stroke-width="1.3" marker-end="url(#a)">
+<path d="M110 42V82"/><path d="M200 115H288"/><path d="M470 106H558"/><path d="M560 126H472"/>
+<path d="M62 84C40 52 4 62 18 100"/><path d="M345 84C350 50 410 50 415 82"/>
+<path d="M380 146V204"/><path d="M110 146V237H288"/><path d="M470 226L558 206"/><path d="M470 246L558 266"/><path d="M380 268V312"/><path d="M290 339H202"/></g>
+<text class="s" x="224" y="107">1 or 3</text><text class="s" x="490" y="99">question</text><text class="s" x="4" y="58">try again</text><text class="s" x="420" y="60">still missing or unclear</text>
+<text class="s" x="118" y="196">2, opt-out, danger,</text><text class="s" x="118" y="210">tries used up</text><text class="s" x="388" y="180">done or changed mind</text><text class="s" x="482" y="205">open issue</text><text class="s" x="490" y="272">clear</text><text class="s" x="388" y="296">after all calls</text>
+</svg>
+<p><b>Two graphs, not one.</b> The <i>call graph</i> handles one customer. The <i>day graph</i> runs it for each visit and then fills the freed slots. Reasons:</p>
+<ul><li>One call becomes one LangSmith trace, which is easy to read.</li><li>If one call crashes, the day graph catches it, puts that visit on hold and carries on.</li><li>The waiting list is filled only after all calls, so customers who already have a booking get first choice of a freed slot.</li></ul>
+<p><b>Loops are edges, not <code>while</code> loops.</b> "Ask again" is drawn in the graph and visible in the trace, not hidden inside a function. Each node asks one question and returns.</p>
+<p><b>Rejected: LangGraph's <code>interrupt()</code> for the handoff.</b> It pauses the graph until a person replies. A customer on the phone cannot wait for that. The call ends politely and the case goes into a queue.</p>
+
+<h2>Step 4. Databases</h2>
+<table><thead><tr><th>PostgreSQL</th><th>MongoDB</th></tr></thead>
+<tr><td>Customers, visits, technicians, slots, waiting list, call responses, schedule</td><td>Transcripts, extracted JSON, decision logs</td></tr>
+<tr><td>Facts that point at each other and must never disagree. Needs foreign keys, transactions and unique constraints</td><td>Every call has a different shape, is written once and read back whole. New JSON fields do not break old documents</td></tr></table>
+<p><b>Rule of thumb:</b> if a wrong value sends a technician to the wrong door, it is in PostgreSQL. If it explains why something happened, it is in MongoDB.</p>
+<h3>No double booking</h3>
+<pre>CONSTRAINT one_job_per_technician_slot UNIQUE (visit_date, slot_id, technician_id)</pre>
+<p>Checking "is it free?" in Python first is not enough: two calls can both see the slot as free and both book it. With the constraint, the database accepts one and rejects the other. Moving a visit is a single <code>UPDATE</code>, so a customer who loses the race still has the original slot. A test lets 20 threads fight for one slot, and exactly one wins.</p>
+<p><b>Why a row means "taken".</b> Freeing a slot deletes the schedule row. The visit keeps its own status, so no history is lost, and the constraint needs no special cases for cancelled rows.</p>
+
+<p>The full schema is in <code>db/schema.sql</code>. The two demo queries are shown with the results below.</p>
+
+<h2>Step 5. Agent 1: calling</h2>
+<ul><li><b>Every attempt is one row</b> in <code>call_responses</code>, including silence (stored as NULL) and wrong keys.</li>
+<li><b>Limits:</b> 2 unanswered dials or 3 wrong keys, then a person takes over. Without a limit the graph could loop forever and annoy the customer.</li>
+<li><b>No answer means "hold", not "cancel".</b> The customer said nothing, so nothing is cancelled. No technician is sent either.</li>
+<li><b>Speech is checked at the menu too.</b> People talk over menus, so "Do not call me again" and "there is smoke" work there as well.</li>
+<li><b>The agent's lines are fixed text</b> in English and Hindi. A generated line could promise something the company does not offer.</li></ul>
+
+<h2>Step 6. Agent 2: details as JSON</h2>
+<p>Each reply goes through three layers:</p>
+<ol><li><b>Rules first.</b> Danger, do-not-call, cancel, not at home, and clear times are matched in code. This is instant and works when the model is down.</li>
+<li><b>The model second.</b> LangChain sends the prompt with three examples and forces the output into the <code>CustomerReply</code> schema.</li>
+<li><b>A check last.</b> Any slot, cancellation or question that the words do not support is removed.</li></ol>
+<pre>"शिव मंदिर के पास, पीली बिल्डिंग"
+{"language": "hi", "intent": "give_details", "appliance_problem": null, "landmark": "Near Shiv Mandir, Yellow Building",
+ "preferred_slot": null, "slot_certainty": "none", "urgent": false, "question": null}</pre>
+<h3>How a time becomes a slot</h3>
+<p>The words become a window of hours, and the window is compared with the four slots. "After lunch" is 14 to 18, which covers two slots, so it is <i>vague</i>. "4 to 6" covers exactly one, so it is <i>exact</i>. Words such as "maybe" or "शायद" make any time vague. The agent asks once more, then hands over. It never picks for the customer.</p>
+<h3>Traps found while reviewing the rules</h3>
+<table><thead><tr><th>Reply</th><th>Wrong reading</th><th>Fix</th></tr></thead>
+<tr><td>मंदिर के आगे</td><td>"आगे" (ahead) contains "आग" (fire)</td><td>Not matched when followed by े</td></tr>
+<tr><td>Near the fire station</td><td>Fire</td><td>"Fire station" is excluded</td></tr>
+<tr><td>Between sector 4 and 5</td><td>4 to 5 pm</td><td>Times are read only when a time was asked for</td></tr>
+<tr><td>Don't call me before 5</td><td>Do not call</td><td>Not an opt-out when before, after or until follows</td></tr>
+<tr><td>Yes, but not at that time</td><td>Yes</td><td>A yes with "but" or "not" is not a yes</td></tr></table>
+
+<h2>Step 7. RAG: the FAQ agent</h2>
+<p>The knowledge base is 10 short entries in <code>kb/</code>, each in English and Hindi. A question is embedded, the 3 closest entries are found, the model picks the entry that answers it or none, and the agent reads that entry out word for word.</p>
+<ul><li><b>Why not a similarity cut-off?</b> The measured scores rule it out. "How much will the repair cost?" scores <b>0.69</b> against the inspection fee, which is the wrong answer. "Can I pay by UPI?" scores <b>0.74</b> against the right one. No safe line fits in that gap, so the model judges whether the entry really answers.</li>
+<li><b>Why read the entry word for word?</b> The model never writes a price, so it cannot invent one. This also gives correct Hindi.</li>
+<li><b>Why no vector database?</b> Ten entries fit in memory. With thousands, pgvector in the existing PostgreSQL would be the next step.</li></ul>
+<pre><!--rag--></pre>
+<p>The first version scored 6 of 7. It refused "How much is the inspection visit?" because the prompt said too bluntly that the inspection fee is not the repair cost. Two worked examples replaced that line. They resemble two of the seven questions, so this check shows the fix works, not how well it does on every question.</p>
+
+<h2>Step 8. Agent 3: decisions</h2>
+<table><thead><tr><th>Situation</th><th>Decision</th><th>Technician slot</th></tr></thead>
+<tr><td>Danger, opt-out, no answer, wrong keys, no clear time</td><td>On hold, human</td><td>Kept, not dispatched</td></tr>
+<tr><td>Cancelled</td><td>Cancelled</td><td>Freed</td></tr>
+<tr><td>Away all day tomorrow</td><td>Needs new date, human</td><td>Freed</td></tr>
+<tr><td>Same time is fine</td><td>Confirmed</td><td>Kept</td></tr>
+<tr><td>Another time that is open</td><td>Moved</td><td>Swapped in one step</td></tr>
+<tr><td>Unknown question, or problem or landmark missing</td><td>Visit goes ahead, human calls back</td><td>As decided above</td></tr></table>
+<p><b>Why rules and not a model?</b> The same call always gives the same schedule, and the one-line reason is the rule that fired, not an explanation made up afterwards.</p>
+<p><b>Why priorities?</b> A burning smell must not wait behind a price question. Priority 1 is danger, 2 is a visit that is stuck, 3 is a call back.</p>
+<p><b>Waiting list:</b> longest-waiting customer first, each offered only a slot they prefer. It is fair and easy to explain. It does not always fill the most slots, which a matching algorithm could improve.</p>
+
+<h2>Step 9. Failures</h2>
+<p>The first full run crashed at customer 7. The FAQ step needed the <code>numpy</code> package, which was missing. The package was easy to add, but it showed a design fault: one broken call had stopped the whole day. Three changes followed.</p>
+<table><thead><tr><th>What breaks</th><th>What happens now</th></tr></thead>
+<tr><td>The language model</td><td>The customer's own words are stored for the question asked. Rules still work</td></tr>
+<tr><td>The FAQ search</td><td>"I do not have that answer", and a person calls back</td></tr>
+<tr><td>A whole call</td><td>That visit goes on hold as <code>system_error</code>. The other nine continue</td></tr></table>
+<p>The tests then found one more fault. With the model down, "How much will the repair cost?" was saved as the appliance <i>problem</i>. The fallback now recognises questions.</p>
+
+<h2>Step 10. Tests</h2>
+<ul><li><b>Logic tests</b> (57) run the real graph and real databases with the model switched off. They are fast and give the same result every time. They use separate test databases, so the demo data is safe.</li>
+<li><b>Model checks</b> run the real model on replies that are not in the prompt or the training file.</li></ul>
+<pre><!--include results/extraction_check.txt--></pre>
+
+<h2 class="new">Results for the 8 test cases</h2>
+<p>From the final run with <code>llama3</code>. Full transcripts are in <code>results/test_cases.md</code>.</p>
+<table><thead><tr><th>#</th><th>Customer</th><th>What the system did</th><th>Why</th></tr></thead>
+<tr><td>1</td><td>Presses 7</td><td>Saved <code>wrong_key</code>, said it was not valid, repeated the menu. The customer pressed 1 and was confirmed</td><td>A slip of the finger should not cost a visit</td></tr>
+<tr><td>2</td><td>Does not answer</td><td>Called twice, saved both, put the visit on hold for a person</td><td>Silence is neither yes nor no</td></tr>
+<tr><td>3</td><td>Presses 1, then "Actually, I will not be home"</td><td>Dropped the confirmation, offered another time. The customer was away all day, so the slot was freed and went to Kavya from the waiting list</td><td>The latest clear words overrule the key</td></tr>
+<tr><td>4</td><td>"Come sometime after lunch, maybe"</td><td>Asked for one exact time. The reply was still unclear, so a person takes over</td><td>A guess could send a technician to a locked home</td></tr>
+<tr><td>5</td><td>Asks for a full slot (11 to 1)</td><td>Said it was full, offered the open times, moved the visit to 4 to 6 pm</td><td>Offering real options ends the call in one step</td></tr>
+<tr><td>6</td><td>Reports a burning smell</td><td>Gave safety advice at once, asked nothing more, sent it to a person as priority 1</td><td>Safety comes before collecting data</td></tr>
+<tr><td>7</td><td>"How much will the repair cost?"</td><td>Said it does not have the answer, queued a call back, then finished the details and confirmed the visit</td><td>One unknown answer should not block the visit</td></tr>
+<tr><td>8</td><td>"Do not call me again"</td><td>Stopped, set <code>do_not_call</code>, put the visit on hold</td><td>The customer refused calls, not the repair. A person settles it without phoning</td></tr></table>
+<h3>Tomorrow's schedule by technician (PostgreSQL)</h3>
+<div class="sched"><!--schedule--></div>
+<h3>The query behind it</h3>
+<pre><!--include db/queries.sql--></pre>
+<h3>Cases sent to a human (MongoDB)</h3>
+<pre>db.decision_logs.find({ sent_to_human: true }).sort({ priority: 1, visit_id: 1 })
+
+<!--human--></pre>
+<h3>One saved call document (MongoDB, shortened)</h3>
+<pre><!--mongo--></pre>
+
+<h2>Step 11. Fine-tuning samples</h2>
+<p><code>finetune/samples.jsonl</code> has 10 examples: 4 Hindi, 4 Hinglish and 2 English. They cover the hard cases as well as the easy ones: a vague time, danger, "not at home" and a question. The script that writes them validates each answer against the same schema the live system uses, so the two cannot drift apart. One example:</p>
+<pre><!--jsonl--></pre>
+
+<h2>Step 12. LangSmith and integration</h2>
+<p><code>python -m scripts.langsmith_traces</code> records both required traces. The successful one is customer 9, a Hindi call with an FAQ answer. The failed one uses a model name that does not exist, with the fallback switched off. Normally the system hides that failure from the customer, so it has to be switched off for the trace to show red. Phone numbers are never in the graph state, so they cannot reach LangSmith.</p>
+<p>The integration design is a separate one-page document, <code>docs/integration_design.pdf</code>.</p>
+
+<h2>Limits</h2>
+<ul><li>The conversation is text. <code>--voice</code> reads the agent's lines aloud on a Mac, but there is no speech input. Only <code>channels.py</code> has to be replaced for real calls.</li>
+<li>Any technician can repair any appliance. Real scheduling would add skills and travel time.</li>
+<li>Waiting-list customers are assumed to have agreed to a freed slot. In real use they should get a confirmation call too.</li>
+<li>Danger words are matched from a list. An unusual phrasing relies on the model noticing it.</li>
+<li>If MongoDB itself is down, the run stops. The outbox in the integration design solves this, but it is not built.</li>
+<li>On a Mac with 8 GB of memory, <code>llama3</code> and Docker compete for memory and the full run takes several minutes.</li></ul>
+
+<h2>Review questions and short answers</h2>
+<table>
+<tr><td><b>Why LangGraph and not plain functions?</b></td><td>The call has loops and branches. The graph makes them explicit, carries the state, and shows each step in the trace.</td></tr>
+<tr><td><b>Where is LangChain used?</b></td><td>Prompt templates, the model call, structured output, embeddings and the vector store.</td></tr>
+<tr><td><b>Is it still an AI agent if rules decide?</b></td><td>Yes. The model understands open speech in three language styles. The rules limit what a misreading can do.</td></tr>
+<tr><td><b>What if the model says "cancel" wrongly?</b></td><td>It is ignored. A cancellation needs the key 2 or clear words that the rules recognise.</td></tr>
+<tr><td><b>What if two calls take the last slot together?</b></td><td>The UNIQUE constraint rejects the second. That customer keeps the original slot and a person follows up.</td></tr>
+<tr><td><b>Why is a held slot not given away?</b></td><td>The customer has not said no. A person can release it.</td></tr>
+<tr><td><b>How would you use the JSONL?</b></td><td>As the seed of a larger set for a small model, so extraction is faster and cheaper. Ten examples show the format and are far too few to train on.</td></tr>
+<tr><td><b>What would you do next?</b></td><td>Real telephony with speech input, a staff screen for the queue, and an evaluation set built from real calls.</td></tr></table>
+</body></html>
