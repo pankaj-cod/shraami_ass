@@ -6,6 +6,7 @@ Calls customers about tomorrow's appliance repair visits, collects the details, 
 - [docs/integration_design.pdf](docs/integration_design.pdf): one-page integration design
 - [results/test_cases.md](results/test_cases.md): the 8 test cases
 - [finetune/samples.jsonl](finetune/samples.jsonl): 10 training examples
+- LangSmith traces: [successful run](https://aws.smith.langchain.com/public/a50473d5-f644-4480-a1b4-f7b024a59fb4/r/01a2b5f9-64e5-71ef-9fef-e8e492802236?start_time=2026-12-27T05%3A29%3A10.117383Z) (customer 9, Hindi call with an FAQ answer) and [failed run](https://aws.smith.langchain.com/public/128fd74f-2d0e-4222-ba72-23808693c4ac/r/01a2b5fc-7e4f-72f6-a76a-aa36b27465a5?start_time=2026-12-27T05%3A32%3A33.237049Z) (customer 1, model name that does not exist, fallback switched off on purpose)
 
 ## Flow
 
